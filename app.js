@@ -1,134 +1,175 @@
+// Mochi dashboard: sample panels + microphone button, all in one file
 (function () {
   "use strict";
 
-  var $ = function (id) { return document.getElementById(id); };
-  var pad = function (n) { return String(n).padStart(2, "0"); };
-
-  /* ---------- Clock and greeting ---------- */
-  function tick() {
-    var now = new Date();
-    $("time").textContent = pad(now.getHours()) + ":" + pad(now.getMinutes());
-    $("secs").textContent = pad(now.getSeconds());
-    $("date").textContent = now.toLocaleDateString(undefined, {
-      weekday: "long", month: "long", day: "numeric", year: "numeric"
-    });
-    var h = now.getHours();
-    $("greeting").textContent =
-      (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ". Mochi is online.";
-  }
-  tick();
-  setInterval(tick, 1000);
-
-  /* ---------- Calendar (sample data, replace with a real source) ---------- */
-  var agenda = [
-    { day: 0, time: "09:00", title: "Plan the day with Mochi" },
-    { day: 0, time: "14:00", title: "Focus block: priority task" },
-    { day: 5, time: "All day", title: "Holiday: Feast of the Immaculate Conception" }
+  // ---------- Sample data ----------
+  const events = [
+    { time: "9:00 AM", title: "Research consultation" },
+    { time: "1:30 PM", title: "Group study session" },
+    { time: "4:00 PM", title: "Submit lab report" }
+  ];
+  const emails = [
+    { from: "Prof. Santos", subject: "Chapter 1 feedback" },
+    { from: "GitHub", subject: "Your Pages site is live" },
+    { from: "Library", subject: "Book due reminder" }
+  ];
+  const tasks = [
+    { text: "Revise research paper", done: false },
+    { text: "Review for exam", done: false },
+    { text: "Update Mochi dashboard", done: true }
   ];
 
-  function renderAgenda() {
-    var list = $("agenda");
-    list.innerHTML = "";
-    agenda.forEach(function (e) {
-      var d = new Date();
-      d.setDate(d.getDate() + e.day);
-      var li = document.createElement("li");
-      if (e.day === 0) li.className = "today";
-      var when = document.createElement("span");
-      when.className = "when";
-      when.textContent = e.day === 0 ? e.time : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric" });
-      var what = document.createElement("span");
-      what.textContent = e.title;
-      li.appendChild(when);
-      li.appendChild(what);
-      list.appendChild(li);
+  // ---------- Styles (injected so this works with any index.html) ----------
+  const style = document.createElement("style");
+  style.textContent =
+    "#mochi-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;padding:16px;}" +
+    ".mochi-card{background:rgba(10,30,50,.85);border:1px solid #00d4ff;border-radius:12px;padding:14px;color:#dff6ff;font-family:sans-serif;box-shadow:0 0 12px rgba(0,212,255,.25);}" +
+    ".mochi-card h2{margin:0 0 10px;font-size:18px;color:#00d4ff;}" +
+    ".mochi-card ul{list-style:none;margin:0;padding:0;}" +
+    ".mochi-card li{padding:8px 0;border-bottom:1px solid rgba(0,212,255,.2);font-size:15px;}" +
+    ".mochi-card li:last-child{border-bottom:none;}" +
+    ".mochi-sub{display:block;font-size:12px;opacity:.7;}" +
+    ".mochi-done{text-decoration:line-through;opacity:.6;}" +
+    "#micBtn{margin:12px 16px;padding:12px 18px;font-size:16px;border-radius:24px;border:1px solid #00d4ff;background:#062033;color:#dff6ff;}" +
+    "#micText{margin:0 16px 12px;color:#9fe8ff;font-family:sans-serif;min-height:20px;}";
+  document.head.appendChild(style);
+
+  // ---------- Build panels ----------
+  const panels = document.createElement("div");
+  panels.id = "mochi-panels";
+  document.body.insertBefore(panels, document.body.firstChild);
+
+  function makeCard(title) {
+    const card = document.createElement("div");
+    card.className = "mochi-card";
+    const h = document.createElement("h2");
+    h.textContent = title;
+    const ul = document.createElement("ul");
+    card.appendChild(h);
+    card.appendChild(ul);
+    panels.appendChild(card);
+    return ul;
+  }
+
+  const calList = makeCard("Calendar");
+  const mailList = makeCard("Email");
+  const taskList = makeCard("Tasks");
+
+  function renderCalendar() {
+    calList.innerHTML = "";
+    events.forEach(function (e) {
+      const li = document.createElement("li");
+      li.textContent = e.title;
+      const sub = document.createElement("span");
+      sub.className = "mochi-sub";
+      sub.textContent = e.time;
+      li.appendChild(sub);
+      calList.appendChild(li);
     });
   }
-  renderAgenda();
 
-  /* ---------- Tasks ---------- */
-  var KEY = "mochi.tasks";
-  var tasks = [];
-
-  try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { tasks = []; }
-
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(tasks)); } catch (e) { /* storage unavailable */ }
+  function renderEmail() {
+    mailList.innerHTML = "";
+    emails.forEach(function (m) {
+      const li = document.createElement("li");
+      li.textContent = m.subject;
+      const sub = document.createElement("span");
+      sub.className = "mochi-sub";
+      sub.textContent = "From: " + m.from;
+      li.appendChild(sub);
+      mailList.appendChild(li);
+    });
   }
 
   function renderTasks() {
-    var list = $("tasks");
-    list.innerHTML = "";
-    if (!tasks.length) {
-      var empty = document.createElement("li");
-      empty.className = "empty";
-      empty.textContent = "No tasks yet. Type one below the clock and press Add task.";
-      list.appendChild(empty);
-    }
+    taskList.innerHTML = "";
     tasks.forEach(function (t, i) {
-      var li = document.createElement("li");
-      li.className = "task" + (t.done ? " done" : "");
-
-      var box = document.createElement("input");
-      box.type = "checkbox";
-      box.id = "t" + t.id;
-      box.checked = t.done;
-      box.addEventListener("change", function () { t.done = box.checked; save(); renderTasks(); });
-
-      var label = document.createElement("label");
-      label.htmlFor = box.id;
-      label.textContent = t.text;
-
-      var del = document.createElement("button");
-      del.className = "del";
-      del.type = "button";
-      del.setAttribute("aria-label", "Delete task: " + t.text);
-      del.textContent = "\u00d7";
-      del.addEventListener("click", function () { tasks.splice(i, 1); save(); renderTasks(); });
-
-      li.appendChild(box);
-      li.appendChild(label);
-      li.appendChild(del);
-      list.appendChild(li);
+      const li = document.createElement("li");
+      li.textContent = (t.done ? "✓ " : "○ ") + t.text;
+      if (t.done) li.className = "mochi-done";
+      li.onclick = function () {
+        tasks[i].done = !tasks[i].done;
+        renderTasks();
+      };
+      taskList.appendChild(li);
     });
-
-    var open = tasks.filter(function (t) { return !t.done; }).length;
-    $("count").textContent = tasks.length ? "(" + open + " open)" : "";
-    $("brief").textContent = open
-      ? "You have " + open + " open task" + (open === 1 ? "" : "s") + " and " +
-        agenda.filter(function (e) { return e.day === 0; }).length + " events today."
-      : "Nothing pending. Add your first task to get started.";
   }
 
-  $("cmd").addEventListener("submit", function (ev) {
-    ev.preventDefault();
-    var input = $("cmd-in");
-    var text = input.value.replace(/^add( a)?( task)?:?\s*/i, "").trim();
-    if (!text) return;
-    tasks.push({ id: Date.now(), text: text, done: false });
-    input.value = "";
-    save();
-    renderTasks();
-  });
-
+  renderCalendar();
+  renderEmail();
   renderTasks();
-})();
-const micBtn = document.getElementById("micBtn");
-const micText = document.getElementById("micText");
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-if (!SR) {
-  micText.textContent = "Mic not supported here.";
-} else {
+  // ---------- Microphone ----------
+  let micBtn = document.getElementById("micBtn");
+  let micText = document.getElementById("micText");
+
+  if (!micBtn) {
+    micBtn = document.createElement("button");
+    micBtn.id = "micBtn";
+    micBtn.textContent = "🎤 Talk to Mochi";
+    document.body.appendChild(micBtn);
+  }
+  if (!micText) {
+    micText = document.createElement("p");
+    micText.id = "micText";
+    document.body.appendChild(micText);
+  }
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SR) {
+    micText.textContent = "Mic not supported here. Try regular Safari.";
+    return;
+  }
+
   const rec = new SR();
   rec.lang = "en-US";
-  micBtn.onclick = () => {
-    try { rec.start(); micText.textContent = "Listening..."; } catch (e) {}
+  rec.interimResults = false;
+  rec.continuous = false;
+
+  let listening = false;
+
+  micBtn.onclick = function () {
+    if (listening) {
+      rec.stop();
+      return;
+    }
+    try {
+      rec.start();
+      listening = true;
+      micText.textContent = "Listening...";
+    } catch (err) {
+      micText.textContent = "Could not start mic: " + err.message;
+    }
   };
-  rec.onresult = (e) => {
-    micText.textContent = e.results[0][0].transcript;
+
+  rec.onresult = function (e) {
+    const said = e.results[0][0].transcript;
+    micText.textContent = "You said: " + said;
+
+    // Voice command: say "add task buy milk" to add a task
+    const lower = said.toLowerCase();
+    if (lower.indexOf("add task") === 0) {
+      const newTask = said.slice(8).trim();
+      if (newTask) {
+        tasks.push({ text: newTask, done: false });
+        renderTasks();
+        micText.textContent = "Added task: " + newTask;
+      }
+    }
   };
-  rec.onerror = (e) => {
-    micText.textContent = "Mic error: " + e.error;
+
+  rec.onerror = function (e) {
+    listening = false;
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      micText.textContent =
+        "Mic blocked. In Safari, tap the aA button, then Website Settings, then allow Microphone.";
+    } else {
+      micText.textContent = "Mic error: " + e.error;
+    }
   };
-}
+
+  rec.onend = function () {
+    listening = false;
+  };
+})();
