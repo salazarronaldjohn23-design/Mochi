@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mochi</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Mochi</h1>
+  <p id="date" class="muted"></p>
+  <ul class="status">
+    <li><i class="dot on"></i>Calendar</li>
+    <li><i class="dot on"></i>Tasks</li>
+    <li><i class="dot"></i>Email</li>
+  </ul>
+</header>
+
+<main class="grid">
+  <section class="panel" aria-labelledby="cal-h">
+    <h2 id="cal-h">Calendar</h2>
+    <ul id="agenda" class="list"></ul>
+    <p class="note">Sample events. Connect your calendar to show real ones.</p>
+  </section>
+
+  <section class="core" aria-label="Mochi core">
+    <div class="reactor">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ring r1" cx="100" cy="100" r="94"/>
+        <circle class="ring r2" cx="100" cy="100" r="80"/>
+        <circle class="ring r3" cx="100" cy="100" r="64"/>
+        <circle class="glow" cx="100" cy="100" r="50"/>
+      </svg>
+      <div class="clock">
+        <time id="time">--:--</time>
+        <span id="secs" class="muted">--</span>
+      </div>
+    </div>
+    <p id="greeting" class="greeting"></p>
+    <p id="brief" class="muted"></p>
+    <form id="cmd" class="cmd" autocomplete="off">
+      <label for="cmd-in" class="sr">Tell Mochi what to add</label>
+      <input id="cmd-in" placeholder="Add a task, e.g. Submit draft Friday">
+      <button type="submit">Add task</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="task-h">
+    <h2 id="task-h">Tasks <span id="count" class="muted"></span></h2>
+    <ul id="tasks" class="list"></ul>
+  </section>
+
+  <section class="panel wide" aria-labelledby="mail-h">
+    <h2 id="mail-h">Email</h2>
+    <p class="empty">No email account connected yet. Connect one to see unread messages and replies you owe.</p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
